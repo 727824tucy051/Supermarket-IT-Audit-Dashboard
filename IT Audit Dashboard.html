@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supermarket IT Audit Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  /* ===== CSS VARIABLES ===== */
+  :root {
+    --bg: #f0f4ff;
+    --bg2: #e4ecff;
+    --surface: rgba(255,255,255,0.72);
+    --surface2: rgba(255,255,255,0.9);
+    --glass: rgba(255,255,255,0.55);
+    --glass-border: rgba(255,255,255,0.8);
+    --sidebar-bg: linear-gradient(160deg, #0a1628 0%, #0d2248 60%, #0a3060 100%);
+    --sidebar-text: rgba(255,255,255,0.7);
+    --sidebar-active: rgba(255,255,255,0.12);
+    --text: #0d1b2e;
+    --text2: #3a4d6e;
+    --text3: #6b7fa3;
+    --accent: #1a6bff;
+    --accent2: #00c9a7;
+    --accent3: #ff6b6b;
+    --accent4: #ffb347;
+    --low: #00c9a7;
+    --medium: #ffb347;
+    --high: #ff6b6b;
+    --shadow: 0 8px 32px rgba(26,107,255,0.10);
+    --shadow2: 0 2px 12px rgba(26,107,255,0.08);
+    --radius: 18px;
+    --radius2: 12px;
+    --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+  [data-theme="dark"] {
+    --bg: #080e1c;
+    --bg2: #0d1628;
+    --surface: rgba(15,25,50,0.85);
+    --surface2: rgba(20,35,65,0.95);
+    --glass: rgba(20,35,65,0.6);
+    --glass-border: rgba(60,100,180,0.25);
+    --sidebar-bg: linear-gradient(160deg, #040810 0%, #060f1e 60%, #080e1c 100%);
+    --sidebar-text: rgba(180,200,255,0.7);
+    --sidebar-active: rgba(26,107,255,0.18);
+    --text: #e8eeff;
+    --text2: #9bb0d8;
+    --text3: #5a7099;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --shadow2: 0 2px 12px rgba(0,0,0,0.3);
+  }
+
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+    transition: background var(--transition), color var(--transition);
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 50% at 30% -10%, rgba(26,107,255,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 90%, rgba(0,201,167,0.07) 0%, transparent 55%);
+    pointer-events: none; z-index: 0;
+  }
+  [data-theme="dark"] body::before {
+    background:
+      radial-gradient(ellipse 80% 50% at 30% -10%, rgba(26,107,255,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 90%, rgba(0,201,167,0.08) 0%, transparent 55%);
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: 260px;
+    min-height: 100vh;
+    background: var(--sidebar-bg);
+    position: fixed; left: 0; top: 0;
+    display: flex; flex-direction: column;
+    z-index: 100;
+    box-shadow: 4px 0 30px rgba(0,0,0,0.18);
+    transition: width var(--transition);
+  }
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .sidebar-logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, #1a6bff, #00c9a7);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 12px;
+    box-shadow: 0 4px 16px rgba(26,107,255,0.35);
+  }
+  .sidebar-logo h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    color: #fff; letter-spacing: 0.02em;
+    line-height: 1.3;
+  }
+  .sidebar-logo p {
+    font-size: 11px; color: rgba(255,255,255,0.4);
+    margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .sidebar-nav { flex: 1; padding: 16px 12px; }
+  .nav-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: rgba(255,255,255,0.3);
+    padding: 0 12px; margin: 16px 0 6px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 10px;
+    color: var(--sidebar-text); font-size: 13.5px; font-weight: 500;
+    cursor: pointer; transition: all var(--transition);
+    margin-bottom: 2px; position: relative; overflow: hidden;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { background: var(--sidebar-active); color: #fff; }
+  .nav-item.active {
+    background: linear-gradient(135deg, rgba(26,107,255,0.25), rgba(0,201,167,0.15));
+    color: #fff; border-color: rgba(26,107,255,0.3);
+  }
+  .nav-item.active::before {
+    content: '';
+    position: absolute; left: 0; top: 20%; height: 60%;
+    width: 3px; background: linear-gradient(180deg, #1a6bff, #00c9a7);
+    border-radius: 0 3px 3px 0;
+  }
+  .nav-icon { font-size: 18px; width: 22px; text-align: center; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto; background: var(--accent);
+    color: #fff; font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 20px;
+  }
+  .sidebar-footer {
+    padding: 16px 12px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .dark-toggle {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 10px;
+    color: var(--sidebar-text); font-size: 13px; cursor: pointer;
+    transition: background var(--transition);
+  }
+  .dark-toggle:hover { background: var(--sidebar-active); }
+  .toggle-switch {
+    width: 36px; height: 20px; background: rgba(255,255,255,0.15);
+    border-radius: 20px; margin-left: auto; position: relative;
+    transition: background var(--transition);
+  }
+  .toggle-switch::after {
+    content: '';
+    position: absolute; top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: #fff; border-radius: 50%;
+    transition: transform var(--transition);
+  }
+  [data-theme="dark"] .toggle-switch { background: var(--accent); }
+  [data-theme="dark"] .toggle-switch::after { transform: translateX(16px); }
+
+  /* ===== MAIN CONTENT ===== */
+  .main {
+    margin-left: 260px; flex: 1;
+    position: relative; z-index: 1;
+    min-height: 100vh;
+  }
+  .page { display: none; padding: 36px 40px; min-height: 100vh; }
+  .page.active { display: block; animation: fadeInUp 0.4s cubic-bezier(0.4,0,0.2,1) both; }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== PAGE HEADER ===== */
+  .page-header { margin-bottom: 32px; }
+  .page-header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+    color: var(--text); letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .page-header p { color: var(--text3); font-size: 14px; margin-top: 6px; }
+  .breadcrumb {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text3); margin-bottom: 10px;
+  }
+  .breadcrumb span { color: var(--accent); font-weight: 500; }
+
+  /* ===== GLASS CARD ===== */
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(26,107,255,0.13); }
+
+  /* ===== SUMMARY CARDS ===== */
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 20px; margin-bottom: 28px;
+  }
+  .summary-card {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 24px 24px 20px;
+    box-shadow: var(--shadow2);
+    position: relative; overflow: hidden;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .summary-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .summary-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .summary-card.blue::before { background: linear-gradient(90deg, #1a6bff, #4d9fff); }
+  .summary-card.green::before { background: linear-gradient(90deg, #00c9a7, #00e5c5); }
+  .summary-card.red::before { background: linear-gradient(90deg, #ff6b6b, #ff9b9b); }
+  .summary-card-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 14px;
+  }
+  .blue .summary-card-icon { background: rgba(26,107,255,0.12); }
+  .green .summary-card-icon { background: rgba(0,201,167,0.12); }
+  .red .summary-card-icon { background: rgba(255,107,107,0.12); }
+  .summary-card h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); font-weight: 600; margin-bottom: 6px; }
+  .summary-card .value {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px; font-weight: 800; color: var(--text);
+    line-height: 1;
+  }
+  .summary-card .sub { font-size: 12px; color: var(--text3); margin-top: 6px; }
+  .risk-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    margin-top: 8px;
+  }
+  .risk-badge.low { background: rgba(0,201,167,0.15); color: var(--low); }
+  .risk-badge.medium { background: rgba(255,179,71,0.15); color: var(--medium); }
+  .risk-badge.high { background: rgba(255,107,107,0.15); color: var(--high); }
+  .risk-badge.none { background: rgba(107,127,163,0.15); color: var(--text3); }
+
+  /* ===== HOME PAGE ===== */
+  .home-hero {
+    background: linear-gradient(135deg, rgba(26,107,255,0.08) 0%, rgba(0,201,167,0.05) 100%);
+    border: 1px solid rgba(26,107,255,0.12);
+    border-radius: var(--radius);
+    padding: 40px; margin-bottom: 28px;
+    position: relative; overflow: hidden;
+  }
+  .home-hero::after {
+    content: '🏪';
+    position: absolute; right: 30px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 80px; opacity: 0.15;
+  }
+  .home-hero h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--text); margin-bottom: 8px;
+  }
+  .home-hero p { color: var(--text2); font-size: 14px; max-width: 480px; line-height: 1.6; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 28px; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all var(--transition);
+    border: none; text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #1a6bff, #0052cc);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(26,107,255,0.35);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(26,107,255,0.45);
+  }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow2);
+  }
+  .btn-secondary:hover { background: var(--bg2); transform: translateY(-1px); }
+  .btn-danger {
+    background: rgba(255,107,107,0.12);
+    color: var(--high);
+    border: 1px solid rgba(255,107,107,0.2);
+  }
+  .btn-danger:hover { background: rgba(255,107,107,0.2); }
+  .btn-green {
+    background: linear-gradient(135deg, #00c9a7, #00a68c);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(0,201,167,0.3);
+  }
+  .btn-green:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,201,167,0.4); }
+  .btn-row { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+  .info-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 20px; margin-top: 24px;
+  }
+  .info-card {
+    background: var(--surface);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius2);
+    padding: 20px; box-shadow: var(--shadow2);
+  }
+  .info-card h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .info-card p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .tag-blue { background: rgba(26,107,255,0.1); color: var(--accent); }
+  .tag-green { background: rgba(0,201,167,0.1); color: var(--accent2); }
+  .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* ===== QUESTIONNAIRE ===== */
+  .progress-bar-wrap {
+    background: var(--bg2); border-radius: 20px;
+    height: 8px; margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1a6bff, #00c9a7);
+    border-radius: 20px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+  .progress-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .progress-info span { font-size: 12px; color: var(--text3); font-weight: 500; }
+  .q-section { margin-bottom: 28px; }
+  .q-section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .q-section-title::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: linear-gradient(90deg, rgba(26,107,255,0.2), transparent);
+  }
+  .q-item { margin-bottom: 20px; }
+  .q-label { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 10px; }
+  .q-options { display: flex; gap: 10px; }
+  .q-option {
+    flex: 1; padding: 12px 16px; border-radius: 10px;
+    border: 1.5px solid var(--glass-border);
+    background: var(--surface); cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--text2); text-align: center;
+    transition: all var(--transition);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .q-option:hover { border-color: var(--accent); color: var(--accent); background: rgba(26,107,255,0.05); }
+  .q-option.selected-yes {
+    border-color: var(--accent2);
+    background: rgba(0,201,167,0.1);
+    color: var(--accent2);
+  }
+  .q-option.selected-no {
+    border-color: var(--high);
+    background: rgba(255,107,107,0.08);
+    color: var(--high);
+  }
+  .q-input {
+    width: 100%; padding: 12px 16px;
+    border-radius: 10px; border: 1.5px solid var(--glass-border);
+    background: var(--surface); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--text);
+    transition: border-color var(--transition), background var(--transition);
+    outline: none;
+  }
+  .q-input:focus { border-color: var(--accent); background: var(--surface2); }
+  .q-input::placeholder { color: var(--text3); }
+
+  /* ===== RISK ANALYSIS ===== */
+  .risk-overview {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 20px; margin-bottom: 28px;
+  }
+  .risk-score-card {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 32px; text-align: center;
+    box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .risk-score-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    opacity: 0.04;
+  }
+  .score-ring {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 36px; font-weight: 800;
+    position: relative;
+  }
+  .score-ring::before {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    border: 6px solid transparent;
+  }
+  .score-ring.low-ring { border: 6px solid rgba(0,201,167,0.3); color: var(--low); background: rgba(0,201,167,0.08); }
+  .score-ring.medium-ring { border: 6px solid rgba(255,179,71,0.3); color: var(--medium); background: rgba(255,179,71,0.08); }
+  .score-ring.high-ring { border: 6px solid rgba(255,107,107,0.3); color: var(--high); background: rgba(255,107,107,0.08); }
+  .risk-score-card h3 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .risk-score-card p { font-size: 13px; color: var(--text3); }
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+  .chart-card {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 24px; box-shadow: var(--shadow2);
+  }
+  .chart-card h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+  .chart-container { position: relative; height: 220px; }
+  .findings-list { display: flex; flex-direction: column; gap: 12px; }
+  .finding-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 18px;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius2);
+    box-shadow: var(--shadow2);
+    transition: transform var(--transition);
+  }
+  .finding-item:hover { transform: translateX(4px); }
+  .finding-dot {
+    width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  }
+  .finding-dot.high { background: var(--high); box-shadow: 0 0 8px rgba(255,107,107,0.4); }
+  .finding-dot.medium { background: var(--medium); box-shadow: 0 0 8px rgba(255,179,71,0.4); }
+  .finding-dot.low { background: var(--low); box-shadow: 0 0 8px rgba(0,201,167,0.4); }
+  .finding-text h5 { font-size: 13px; font-weight: 600; color: var(--text); }
+  .finding-text p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* ===== RECOMMENDATIONS ===== */
+  .rec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .rec-card {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 24px; box-shadow: var(--shadow2);
+    position: relative; overflow: hidden;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .rec-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .rec-card-top { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+  .rec-icon-wrap {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .rec-icon-wrap.pri-high { background: rgba(255,107,107,0.12); }
+  .rec-icon-wrap.pri-medium { background: rgba(255,179,71,0.12); }
+  .rec-icon-wrap.pri-low { background: rgba(0,201,167,0.12); }
+  .rec-card h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .rec-card p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .priority-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .pri-high .priority-pill { background: rgba(255,107,107,0.12); color: var(--high); }
+  .pri-medium .priority-pill { background: rgba(255,179,71,0.12); color: var(--medium); }
+  .pri-low .priority-pill { background: rgba(0,201,167,0.12); color: var(--low); }
+  .no-issues {
+    text-align: center; padding: 48px 24px;
+    background: var(--surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+  }
+  .no-issues .emoji { font-size: 56px; margin-bottom: 16px; }
+  .no-issues h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .no-issues p { color: var(--text3); font-size: 14px; }
+
+  /* ===== REPORT ===== */
+  .report-preview {
+    background: var(--surface2);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 40px; box-shadow: var(--shadow);
+    max-width: 800px;
+  }
+  .report-header { border-bottom: 2px solid rgba(26,107,255,0.15); padding-bottom: 24px; margin-bottom: 28px; }
+  .report-header h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--text); }
+  .report-header p { font-size: 13px; color: var(--text3); margin-top: 4px; }
+  .report-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+  .report-meta-item { }
+  .report-meta-item .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); font-weight: 600; }
+  .report-meta-item .val { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 2px; }
+  .report-section { margin-bottom: 24px; }
+  .report-section h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+  .report-table { width: 100%; border-collapse: collapse; }
+  .report-table th, .report-table td { text-align: left; padding: 10px 14px; font-size: 13px; }
+  .report-table th { background: rgba(26,107,255,0.06); font-weight: 600; color: var(--text2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .report-table tr:not(:last-child) td { border-bottom: 1px solid var(--glass-border); }
+  .report-table td { color: var(--text); }
+
+  /* ===== TOAST ===== */
+  .toast-container {
+    position: fixed; bottom: 28px; right: 28px;
+    display: flex; flex-direction: column; gap: 10px;
+    z-index: 9999; pointer-events: none;
+  }
+  .toast {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px;
+    background: var(--surface2);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    min-width: 280px; max-width: 380px;
+    pointer-events: all;
+    animation: toastIn 0.35s cubic-bezier(0.4,0,0.2,1) both;
+  }
+  .toast.removing { animation: toastOut 0.3s ease-in forwards; }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateX(60px); } }
+  .toast-icon { font-size: 20px; }
+  .toast-text .toast-title { font-weight: 600; font-size: 13px; color: var(--text); }
+  .toast-text .toast-msg { font-size: 12px; color: var(--text3); margin-top: 1px; }
+  .toast-close { margin-left: auto; cursor: pointer; color: var(--text3); font-size: 16px; }
+  .toast.success { border-left: 3px solid var(--accent2); }
+  .toast.error { border-left: 3px solid var(--high); }
+  .toast.info { border-left: 3px solid var(--accent); }
+  .toast.warning { border-left: 3px solid var(--medium); }
+
+  /* ===== LOADING ===== */
+  .loading-overlay {
+    position: fixed; inset: 0; background: rgba(8,14,28,0.75);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9998; display: none;
+  }
+  .loading-spinner {
+    width: 48px; height: 48px;
+    border: 4px solid rgba(26,107,255,0.15);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== DIVIDER ===== */
+  .divider { height: 1px; background: var(--glass-border); margin: 24px 0; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 1100px) {
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid, .risk-overview, .rec-grid, .info-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 768px) {
+    .sidebar { width: 0; overflow: hidden; }
+    .main { margin-left: 0; }
+    .page { padding: 20px; }
+    .summary-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ===== MISC ===== */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+    color: var(--text); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .empty-state {
+    padding: 40px; text-align: center;
+    color: var(--text3); font-size: 14px;
+  }
+  .audit-not-started {
+    background: var(--surface);
+    border: 1.5px dashed rgba(26,107,255,0.25);
+    border-radius: var(--radius);
+    padding: 40px; text-align: center;
+  }
+  .audit-not-started h3 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .audit-not-started p { font-size: 13px; color: var(--text3); margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">🛒</div>
+    <h2>IT Audit Dashboard</h2>
+    <p>Supermarket Systems</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" data-page="home">
+      <span class="nav-icon">🏠</span> Home
+    </div>
+    <div class="nav-item" data-page="questionnaire">
+      <span class="nav-icon">📋</span> Audit Questionnaire
+    </div>
+    <div class="nav-label">Analysis</div>
+    <div class="nav-item" data-page="risk">
+      <span class="nav-icon">⚠️</span> Risk Analysis
+    </div>
+    <div class="nav-item" data-page="recommendations">
+      <span class="nav-icon">💡</span> Recommendations
+    </div>
+    <div class="nav-label">Output</div>
+    <div class="nav-item" data-page="report">
+      <span class="nav-icon">📄</span> Final Report
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="dark-toggle" onclick="toggleDark()">
+      <span>🌙</span>
+      <span>Dark Mode</span>
+      <div class="toggle-switch"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- HOME PAGE -->
+  <div class="page active" id="page-home">
+    <div class="page-header">
+      <div class="breadcrumb">🛒 <span>Supermarket IT Audit</span></div>
+      <h1>Supermarket IT Audit Dashboard</h1>
+      <p>Comprehensive IT infrastructure audit management system for retail operations</p>
+    </div>
+
+    <div class="home-hero">
+      <h2>Welcome to the IT Audit Platform</h2>
+      <p>Assess your supermarket's digital infrastructure, identify risks, and receive actionable recommendations to strengthen your IT systems.</p>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="navigateTo('questionnaire')">🚀 Start Audit</button>
+        <button class="btn btn-secondary" onclick="resetAudit()">🔄 Reset Audit</button>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card blue">
+        <div class="summary-card-icon">💻</div>
+        <h3>Systems Audited</h3>
+        <div class="value" id="home-systems">0</div>
+        <div class="sub">of 5 categories</div>
+      </div>
+      <div class="summary-card green">
+        <div class="summary-card-icon">🛡️</div>
+        <h3>Risk Level</h3>
+        <div class="value" id="home-risk-val">—</div>
+        <div id="home-risk-badge" class="risk-badge none">⬤ Not assessed</div>
+      </div>
+      <div class="summary-card red">
+        <div class="summary-card-icon">🔍</div>
+        <h3>Issues Found</h3>
+        <div class="value" id="home-issues">0</div>
+        <div class="sub">action items pending</div>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <h4>📊 What's Covered</h4>
+        <p>This audit covers Billing Systems, Data Management, Security Protocols, Operational Metrics, and System Performance.</p>
+        <div class="tag-row">
+          <span class="tag tag-blue">Billing</span>
+          <span class="tag tag-blue">Data</span>
+          <span class="tag tag-green">Security</span>
+          <span class="tag tag-green">Operations</span>
+          <span class="tag tag-blue">Performance</span>
+        </div>
+      </div>
+      <div class="info-card">
+        <h4>⚙️ How It Works</h4>
+        <p>Answer 9 questions across 5 categories. The system calculates your risk score and generates tailored recommendations instantly.</p>
+        <div class="tag-row">
+          <span class="tag tag-green">✓ Automated Scoring</span>
+          <span class="tag tag-blue">✓ PDF Report</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUESTIONNAIRE PAGE -->
+  <div class="page" id="page-questionnaire">
+    <div class="page-header">
+      <div class="breadcrumb">🏠 Home → <span>Audit Questionnaire</span></div>
+      <h1>Audit Questionnaire</h1>
+      <p>Answer all questions to generate your risk analysis</p>
+    </div>
+
+    <div class="progress-info">
+      <span>Progress: <strong id="progress-text">0 / 9</strong> questions answered</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+    </div>
+
+    <div class="card">
+      <!-- Billing -->
+      <div class="q-section">
+        <div class="q-section-title">🖥️ Billing & System</div>
+        <div class="q-item">
+          <div class="q-label">1. Do you use computer-based billing at checkout?</div>
+          <div class="q-options">
+            <div class="q-option" data-q="billing_computer" data-val="yes" onclick="selectOption(this)">✅ Yes</div>
+            <div class="q-option" data-q="billing_computer" data-val="no" onclick="selectOption(this)">❌ No</div>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-label">2. Is your billing software reliable and accurate?</div>
+          <div class="q-options">
+            <div class="q-option" data-q="billing_reliable" data-val="yes" onclick="selectOption(this)">✅ Yes</div>
+            <div class="q-option" data-q="billing_reliable" data-val="no" onclick="selectOption(this)">❌ No</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data -->
+      <div class="q-section">
+        <div class="q-section-title">🗄️ Data Management</div>
+        <div class="q-item">
+          <div class="q-label">3. Do you store sales data digitally?</div>
+          <div class="q-options">
+            <div class="q-option" data-q="data_digital" data-val="yes" onclick="selectOption(this)">✅ Yes</div>
+            <div class="q-option" data-q="data_digital" data-val="no" onclick="selectOption(this)">❌ No</div>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-label">4. Do you maintain daily data backups?</div>
+          <div class="q-options">
+            <div class="q-option" data-q="backup_daily" data-val="yes" onclick="selectOption(this)">✅ Yes</div>
+            <div class="q-option" data-q="backup_daily" data-val="no" onclick="selectOption(this)">❌ No</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="q-section">
+        <div class="q-section-title">🔒 Security</div>
+        <div class="q-item">
+          <div class="q-label">5. Do you use antivirus / endpoint security software?</div>
+          <div class="q-options">
+            <div class="q-option" data-q="antivirus" data-val="yes" onclick="selectOption(this)">✅ Yes</div>
+            <div class="q-option" data-q="antivirus" data-val="no" onclick="selectOption(this)">❌ No</div>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-label">6. Do you update your systems and software regularly?</div>
+          <div class="q-options">
+            <div class="q-option" data-q="updates" data-val="yes" onclick="selectOption(this)">✅ Yes</div>
+            <div class="q-option" data-q="updates" data-val="no" onclick="selectOption(this)">❌ No</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Operations -->
+      <div class="q-section">
+        <div class="q-section-title">🏪 Operations</div>
+        <div class="q-item">
+          <div class="q-label">7. Average number of customers per day</div>
+          <input class="q-input" type="number" id="q-customers" placeholder="e.g. 500" min="0" oninput="updateNumeric('customers', this.value)">
+        </div>
+        <div class="q-item">
+          <div class="q-label">8. Average daily sales amount (₹)</div>
+          <input class="q-input" type="number" id="q-sales" placeholder="e.g. 150000" min="0" oninput="updateNumeric('sales', this.value)">
+        </div>
+      </div>
+
+      <!-- Performance -->
+      <div class="q-section">
+        <div class="q-section-title">⚡ System Performance</div>
+        <div class="q-item">
+          <div class="q-label">9. Average system downtime per day (minutes)</div>
+          <input class="q-input" type="number" id="q-downtime" placeholder="e.g. 5" min="0" oninput="updateNumeric('downtime', this.value)">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="submitAudit()">📊 Submit & Analyze</button>
+        <button class="btn btn-danger" onclick="resetQuestionnaire()">🗑️ Clear Answers</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RISK ANALYSIS PAGE -->
+  <div class="page" id="page-risk">
+    <div class="page-header">
+      <div class="breadcrumb">🏠 Home → <span>Risk Analysis</span></div>
+      <h1>Risk Analysis</h1>
+      <p>Automated risk assessment based on your responses</p>
+    </div>
+    <div id="risk-not-started" class="audit-not-started">
+      <div style="font-size:48px;margin-bottom:12px">📋</div>
+      <h3>No Audit Data</h3>
+      <p>Please complete the Audit Questionnaire first to view your risk analysis.</p>
+      <button class="btn btn-primary" onclick="navigateTo('questionnaire')">Go to Questionnaire</button>
+    </div>
+    <div id="risk-content" style="display:none">
+      <div class="risk-overview">
+        <div class="risk-score-card">
+          <div class="score-ring" id="score-ring">—</div>
+          <h3>Total Risk Score</h3>
+          <p id="score-description">Complete the audit to calculate</p>
+        </div>
+        <div class="risk-score-card">
+          <div style="font-size:48px;margin-bottom:12px" id="risk-emoji">—</div>
+          <div id="risk-level-badge" class="risk-badge none" style="margin:0 auto 12px;display:inline-flex">⬤ Unknown</div>
+          <h3>Risk Category</h3>
+          <p id="risk-category-desc">—</p>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h4>📊 Risk Score by Category</h4>
+          <div class="chart-container"><canvas id="barChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h4>🥧 Overall Risk Distribution</h4>
+          <div class="chart-container"><canvas id="pieChart"></canvas></div>
+        </div>
+      </div>
+      <div class="section-title"><span class="dot"></span> Detailed Findings</div>
+      <div class="findings-list" id="findings-list"></div>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATIONS PAGE -->
+  <div class="page" id="page-recommendations">
+    <div class="page-header">
+      <div class="breadcrumb">🏠 Home → <span>Recommendations</span></div>
+      <h1>Recommendations</h1>
+      <p>Actionable steps to improve your IT infrastructure</p>
+    </div>
+    <div id="rec-not-started" class="audit-not-started">
+      <div style="font-size:48px;margin-bottom:12px">💡</div>
+      <h3>No Recommendations Yet</h3>
+      <p>Complete the Audit Questionnaire to receive personalized recommendations.</p>
+      <button class="btn btn-primary" onclick="navigateTo('questionnaire')">Start Audit</button>
+    </div>
+    <div id="rec-content" style="display:none">
+      <div id="all-good" class="no-issues" style="display:none">
+        <div class="emoji">🎉</div>
+        <h3>Excellent IT Health!</h3>
+        <p>Your systems are well-configured. Keep up the great work and schedule regular audits.</p>
+      </div>
+      <div class="rec-grid" id="rec-grid"></div>
+    </div>
+  </div>
+
+  <!-- REPORT PAGE -->
+  <div class="page" id="page-report">
+    <div class="page-header">
+      <div class="breadcrumb">🏠 Home → <span>Final Report</span></div>
+      <h1>Final Audit Report</h1>
+      <p>Professional audit report ready for download</p>
+    </div>
+    <div id="report-not-started" class="audit-not-started">
+      <div style="font-size:48px;margin-bottom:12px">📄</div>
+      <h3>Report Not Generated</h3>
+      <p>Complete the audit questionnaire to generate your final report.</p>
+      <button class="btn btn-primary" onclick="navigateTo('questionnaire')">Start Audit</button>
+    </div>
+    <div id="report-content" style="display:none">
+      <div class="btn-row" style="margin-bottom:24px">
+        <button class="btn btn-primary" onclick="downloadPDF()">⬇️ Download PDF Report</button>
+        <button class="btn btn-secondary" onclick="printReport()">🖨️ Print Report</button>
+      </div>
+      <div class="report-preview" id="report-preview">
+        <div class="report-header">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+            <div style="width:48px;height:48px;background:linear-gradient(135deg,#1a6bff,#00c9a7);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px">🛒</div>
+            <div>
+              <h2>Supermarket IT Audit Report</h2>
+              <p>Information Technology Infrastructure Assessment</p>
+            </div>
+          </div>
+          <div class="report-meta">
+            <div class="report-meta-item">
+              <div class="label">Date</div>
+              <div class="val" id="report-date">—</div>
+            </div>
+            <div class="report-meta-item">
+              <div class="label">Risk Level</div>
+              <div class="val" id="report-risk">—</div>
+            </div>
+            <div class="report-meta-item">
+              <div class="label">Risk Score</div>
+              <div class="val" id="report-score">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3>Executive Summary</h3>
+          <p id="report-summary" style="font-size:13px;color:var(--text2);line-height:1.7"></p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="report-section">
+          <h3>Audit Responses</h3>
+          <table class="report-table">
+            <thead><tr><th>Category</th><th>Question</th><th>Response</th><th>Risk</th></tr></thead>
+            <tbody id="report-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="report-section">
+          <h3>Findings & Issues</h3>
+          <div id="report-findings"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="report-section">
+          <h3>Recommendations</h3>
+          <div id="report-recs"></div>
+        </div>
+
+        <div style="margin-top:32px;padding-top:20px;border-top:1px solid var(--glass-border);font-size:11px;color:var(--text3);text-align:center">
+          Generated by Supermarket IT Audit Dashboard · Confidential
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-spinner"></div>
+</div>
+
+<script>
+// ===== STATE =====
+let auditData = {};
+let riskResult = null;
+let barChartInstance = null;
+let pieChartInstance = null;
+
+const QUESTIONS = [
+  { id: 'billing_computer', label: 'Computer-based billing', category: 'Billing & System', type: 'yesno' },
+  { id: 'billing_reliable', label: 'Billing software reliability', category: 'Billing & System', type: 'yesno' },
+  { id: 'data_digital', label: 'Digital sales data storage', category: 'Data Management', type: 'yesno' },
+  { id: 'backup_daily', label: 'Daily data backups', category: 'Data Management', type: 'yesno' },
+  { id: 'antivirus', label: 'Antivirus software', category: 'Security', type: 'yesno' },
+  { id: 'updates', label: 'System updates', category: 'Security', type: 'yesno' },
+  { id: 'customers', label: 'Avg daily customers', category: 'Operations', type: 'number' },
+  { id: 'sales', label: 'Avg daily sales (₹)', category: 'Operations', type: 'number' },
+  { id: 'downtime', label: 'System downtime (min/day)', category: 'System Performance', type: 'number' }
+];
+
+// Load from storage
+try { auditData = JSON.parse(localStorage.getItem('it_audit_data') || '{}'); } catch(e) {}
+
+// ===== NAVIGATION =====
+function navigateTo(page) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${page}`)?.classList.add('active');
+  if (page === 'risk') renderRisk();
+  if (page === 'recommendations') renderRecommendations();
+  if (page === 'report') renderReport();
+  if (page === 'home') updateHomeSummary();
+  window.scrollTo(0,0);
+}
+
+document.querySelectorAll('.nav-item').forEach(nav => {
+  nav.addEventListener('click', () => navigateTo(nav.dataset.page));
+});
+
+// ===== DARK MODE =====
+function toggleDark() {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('it_theme', html.dataset.theme);
+  if (barChartInstance) { barChartInstance.destroy(); barChartInstance = null; }
+  if (pieChartInstance) { pieChartInstance.destroy(); pieChartInstance = null; }
+  renderRiskCharts();
+}
+const savedTheme = localStorage.getItem('it_theme');
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+
+// ===== QUESTIONNAIRE =====
+function selectOption(el) {
+  const q = el.dataset.q, val = el.dataset.val;
+  document.querySelectorAll(`[data-q="${q}"]`).forEach(o => {
+    o.classList.remove('selected-yes', 'selected-no');
+  });
+  el.classList.add(val === 'yes' ? 'selected-yes' : 'selected-no');
+  auditData[q] = val;
+  saveAudit();
+  updateProgress();
+}
+
+function updateNumeric(key, val) {
+  auditData[key] = val;
+  saveAudit();
+  updateProgress();
+}
+
+function updateProgress() {
+  const yesno = ['billing_computer','billing_reliable','data_digital','backup_daily','antivirus','updates'];
+  const nums = ['customers','sales','downtime'];
+  let filled = 0;
+  yesno.forEach(k => { if (auditData[k]) filled++; });
+  nums.forEach(k => { if (auditData[k] !== undefined && auditData[k] !== '') filled++; });
+  const pct = Math.round((filled / 9) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `${filled} / 9`;
+  document.getElementById('progress-pct').textContent = pct + '%';
+}
+
+function restoreQuestionnaire() {
+  ['billing_computer','billing_reliable','data_digital','backup_daily','antivirus','updates'].forEach(q => {
+    if (auditData[q]) {
+      const el = document.querySelector(`[data-q="${q}"][data-val="${auditData[q]}"]`);
+      if (el) el.classList.add(auditData[q] === 'yes' ? 'selected-yes' : 'selected-no');
+    }
+  });
+  if (auditData.customers) document.getElementById('q-customers').value = auditData.customers;
+  if (auditData.sales) document.getElementById('q-sales').value = auditData.sales;
+  if (auditData.downtime) document.getElementById('q-downtime').value = auditData.downtime;
+  updateProgress();
+}
+
+function saveAudit() {
+  localStorage.setItem('it_audit_data', JSON.stringify(auditData));
+}
+
+function submitAudit() {
+  const required = ['billing_computer','billing_reliable','data_digital','backup_daily','antivirus','updates'];
+  const missing = required.filter(k => !auditData[k]);
+  if (missing.length > 0) {
+    showToast('warning','Incomplete Form', `Please answer all ${missing.length} remaining Yes/No questions.`);
+    return;
+  }
+  if (!auditData.downtime && auditData.downtime !== 0) {
+    showToast('warning','Missing Input', 'Please enter the system downtime value.');
+    return;
+  }
+  showLoading();
+  setTimeout(() => {
+    calculateRisk();
+    hideLoading();
+    showToast('success','Audit Submitted!','Risk analysis has been generated successfully.');
+    setTimeout(() => navigateTo('risk'), 600);
+  }, 1200);
+}
+
+function resetQuestionnaire() {
+  document.querySelectorAll('.q-option').forEach(o => o.classList.remove('selected-yes','selected-no'));
+  document.getElementById('q-customers').value = '';
+  document.getElementById('q-sales').value = '';
+  document.getElementById('q-downtime').value = '';
+  auditData = {};
+  riskResult = null;
+  saveAudit();
+  updateProgress();
+  showToast('info','Cleared','Questionnaire has been reset.');
+}
+
+function resetAudit() {
+  resetQuestionnaire();
+  updateHomeSummary();
+  showToast('info','Reset Complete','All audit data has been cleared.');
+}
+
+// ===== RISK CALCULATION =====
+function calculateRisk() {
+  let score = 0;
+  const findings = [];
+
+  const checks = [
+    { key: 'billing_computer', label: 'No computer billing system', severity: 'medium', rec: 'Switch to digital billing system' },
+    { key: 'billing_reliable', label: 'Billing software unreliable', severity: 'medium', rec: 'Upgrade or replace billing software' },
+    { key: 'data_digital', label: 'Sales data not stored digitally', severity: 'medium', rec: 'Implement digital data management' },
+    { key: 'backup_daily', label: 'No daily data backups', severity: 'high', rec: 'Implement daily cloud backups immediately' },
+    { key: 'antivirus', label: 'No antivirus/endpoint protection', severity: 'high', rec: 'Install enterprise security software' },
+    { key: 'updates', label: 'Systems not updated regularly', severity: 'medium', rec: 'Set up automatic system updates' }
+  ];
+
+  let categoryScores = { 'Billing & System': 0, 'Data Management': 0, 'Security': 0 };
+
+  checks.forEach(c => {
+    if (auditData[c.key] === 'no') {
+      const pts = c.severity === 'high' ? 3 : 2;
+      score += pts;
+      findings.push({ ...c, score: pts });
+      if (c.key.startsWith('billing')) categoryScores['Billing & System'] += pts;
+      else if (c.key.startsWith('data') || c.key === 'backup_daily') categoryScores['Data Management'] += pts;
+      else categoryScores['Security'] += pts;
+    }
+  });
+
+  const downtime = parseInt(auditData.downtime) || 0;
+  categoryScores['System Performance'] = 0;
+  if (downtime > 10) {
+    score += 3;
+    categoryScores['System Performance'] = 3;
+    findings.push({ label: `High system downtime: ${downtime} min/day`, severity: 'high', rec: 'Upgrade system hardware & infrastructure', score: 3 });
+  } else if (downtime > 5) {
+    score += 1;
+    categoryScores['System Performance'] = 1;
+    findings.push({ label: `Moderate downtime: ${downtime} min/day`, severity: 'medium', rec: 'Monitor and optimize system performance', score: 1 });
+  }
+
+  const level = score <= 3 ? 'Low' : score <= 7 ? 'Medium' : 'High';
+
+  riskResult = { score, level, findings, categoryScores };
+  localStorage.setItem('it_audit_result', JSON.stringify(riskResult));
+  updateHomeSummary();
+}
+
+// ===== HOME SUMMARY =====
+function updateHomeSummary() {
+  const answered = Object.keys(auditData).filter(k => auditData[k] !== undefined && auditData[k] !== '').length;
+  const categories = new Set();
+  if (auditData.billing_computer || auditData.billing_reliable) categories.add('billing');
+  if (auditData.data_digital || auditData.backup_daily) categories.add('data');
+  if (auditData.antivirus || auditData.updates) categories.add('security');
+  if (auditData.customers || auditData.sales) categories.add('ops');
+  if (auditData.downtime !== undefined && auditData.downtime !== '') categories.add('perf');
+  document.getElementById('home-systems').textContent = categories.size;
+
+  if (riskResult) {
+    document.getElementById('home-risk-val').textContent = riskResult.level;
+    const badge = document.getElementById('home-risk-badge');
+    const cls = riskResult.level.toLowerCase();
+    badge.className = `risk-badge ${cls}`;
+    badge.textContent = `⬤ ${riskResult.level} Risk`;
+    document.getElementById('home-issues').textContent = riskResult.findings.length;
+  } else {
+    document.getElementById('home-risk-val').textContent = '—';
+    document.getElementById('home-risk-badge').className = 'risk-badge none';
+    document.getElementById('home-risk-badge').textContent = '⬤ Not assessed';
+    document.getElementById('home-issues').textContent = '0';
+  }
+}
+
+// ===== RISK PAGE =====
+function renderRisk() {
+  const stored = localStorage.getItem('it_audit_result');
+  if (stored) try { riskResult = JSON.parse(stored); } catch(e) {}
+
+  if (!riskResult) {
+    document.getElementById('risk-not-started').style.display = '';
+    document.getElementById('risk-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('risk-not-started').style.display = 'none';
+  document.getElementById('risk-content').style.display = '';
+
+  const { score, level, findings } = riskResult;
+  const cls = level.toLowerCase();
+  const ring = document.getElementById('score-ring');
+  ring.textContent = score;
+  ring.className = `score-ring ${cls}-ring`;
+
+  document.getElementById('score-description').textContent = `Score: ${score} points — ${level} Risk Category`;
+  document.getElementById('risk-emoji').textContent = level === 'Low' ? '🟢' : level === 'Medium' ? '🟡' : '🔴';
+  const badge = document.getElementById('risk-level-badge');
+  badge.className = `risk-badge ${cls}`;
+  badge.textContent = `⬤ ${level} Risk`;
+
+  const descs = {
+    'Low': 'Your IT systems are generally well-configured with minimal risk.',
+    'Medium': 'Several areas need attention to prevent potential issues.',
+    'High': 'Immediate action required — critical vulnerabilities detected.'
+  };
+  document.getElementById('risk-category-desc').textContent = descs[level];
+
+  const fList = document.getElementById('findings-list');
+  if (findings.length === 0) {
+    fList.innerHTML = '<div class="finding-item"><div class="finding-dot low"></div><div class="finding-text"><h5>No critical issues found</h5><p>All systems appear to be functioning well.</p></div></div>';
+  } else {
+    fList.innerHTML = findings.map(f => `
+      <div class="finding-item">
+        <div class="finding-dot ${f.severity}"></div>
+        <div class="finding-text">
+          <h5>${f.label}</h5>
+          <p>Severity: ${f.severity.charAt(0).toUpperCase()+f.severity.slice(1)} · Risk Points: +${f.score}</p>
+        </div>
+        <span class="risk-badge ${f.severity}" style="margin-left:auto;white-space:nowrap">${f.severity}</span>
+      </div>
+    `).join('');
+  }
+
+  renderRiskCharts();
+}
+
+function renderRiskCharts() {
+  if (!riskResult) return;
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const textColor = isDark ? 'rgba(180,200,255,0.7)' : 'rgba(58,77,110,0.8)';
+  const gridColor = isDark ? 'rgba(60,100,180,0.15)' : 'rgba(26,107,255,0.08)';
+
+  const cats = riskResult.categoryScores;
+  const labels = Object.keys(cats);
+  const vals = Object.values(cats);
+  const maxScore = Math.max(...vals, 1);
+
+  // Bar chart
+  const barCtx = document.getElementById('barChart')?.getContext('2d');
+  if (barCtx) {
+    if (barChartInstance) barChartInstance.destroy();
+    barChartInstance = new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Risk Score',
+          data: vals,
+          backgroundColor: vals.map(v => v === 0 ? 'rgba(0,201,167,0.7)' : v <= 2 ? 'rgba(255,179,71,0.7)' : 'rgba(255,107,107,0.7)'),
+          borderColor: vals.map(v => v === 0 ? '#00c9a7' : v <= 2 ? '#ffb347' : '#ff6b6b'),
+          borderWidth: 2, borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 1000, easing: 'easeOutQuart' },
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, max: Math.max(maxScore + 1, 4), ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } },
+          x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // Pie chart
+  const pieCtx = document.getElementById('pieChart')?.getContext('2d');
+  if (pieCtx) {
+    if (pieChartInstance) pieChartInstance.destroy();
+    const passCount = 6 - riskResult.findings.filter(f=>f.severity==='high'||f.severity==='medium').length;
+    pieChartInstance = new Chart(pieCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Low Risk Areas', 'Medium Risk', 'High Risk'],
+        datasets: [{
+          data: [
+            Math.max(passCount, 0),
+            riskResult.findings.filter(f => f.severity === 'medium').length,
+            riskResult.findings.filter(f => f.severity === 'high').length
+          ],
+          backgroundColor: ['rgba(0,201,167,0.75)', 'rgba(255,179,71,0.75)', 'rgba(255,107,107,0.75)'],
+          borderColor: ['#00c9a7', '#ffb347', '#ff6b6b'],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 1000, easing: 'easeOutQuart' },
+        plugins: {
+          legend: { position: 'bottom', labels: { color: textColor, font: { size: 12 }, padding: 16 } }
+        },
+        cutout: '65%'
+      }
+    });
+  }
+}
+
+// ===== RECOMMENDATIONS =====
+const REC_MAP = {
+  billing_computer: { icon: '🖥️', title: 'Implement Digital Billing', desc: 'Switch to a computerized billing system to improve accuracy, speed checkout, and reduce manual errors. Consider POS solutions built for retail.', priority: 'medium' },
+  billing_reliable: { icon: '🔧', title: 'Upgrade Billing Software', desc: 'Replace or update your current billing system. Unreliable software causes transaction errors, customer dissatisfaction, and revenue loss.', priority: 'medium' },
+  data_digital: { icon: '🗄️', title: 'Digitize Data Storage', desc: 'Migrate from manual records to a digital data management system. This enables analytics, faster audits, and better inventory control.', priority: 'medium' },
+  backup_daily: { icon: '☁️', title: 'Implement Cloud Backups', desc: 'Set up automated daily cloud backups. Data loss without backups can be catastrophic — implement a 3-2-1 backup strategy immediately.', priority: 'high' },
+  antivirus: { icon: '🛡️', title: 'Deploy Endpoint Security', desc: 'Install enterprise-grade antivirus and endpoint detection software on all systems. Retail systems are frequent targets for POS malware.', priority: 'high' },
+  updates: { icon: '🔄', title: 'Enable Automatic Updates', desc: 'Configure all systems for automatic security patches and updates. Unpatched software is the #1 attack vector for ransomware.', priority: 'medium' },
+};
+
+function renderRecommendations() {
+  const stored = localStorage.getItem('it_audit_result');
+  if (stored) try { riskResult = JSON.parse(stored); } catch(e) {}
+
+  if (!riskResult) {
+    document.getElementById('rec-not-started').style.display = '';
+    document.getElementById('rec-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('rec-not-started').style.display = 'none';
+  document.getElementById('rec-content').style.display = '';
+
+  const recs = [];
+
+  // Yes/No based recs
+  ['billing_computer','billing_reliable','data_digital','backup_daily','antivirus','updates'].forEach(k => {
+    if (auditData[k] === 'no' && REC_MAP[k]) recs.push(REC_MAP[k]);
+  });
+
+  // Downtime
+  const dt = parseInt(auditData.downtime) || 0;
+  if (dt > 10) recs.push({ icon: '⚡', title: 'Upgrade System Hardware', desc: `Your system has ${dt} min/day downtime — well above acceptable levels. Upgrade aging hardware, add redundant systems, and implement UPS units.`, priority: 'high' });
+  else if (dt > 5) recs.push({ icon: '📈', title: 'Optimize System Performance', desc: `${dt} min/day downtime detected. Review running processes, add RAM, and monitor disk health to reduce interruptions.`, priority: 'medium' });
+
+  const grid = document.getElementById('rec-grid');
+  const allGood = document.getElementById('all-good');
+
+  if (recs.length === 0) {
+    allGood.style.display = '';
+    grid.innerHTML = '';
+    grid.style.display = 'none';
+  } else {
+    allGood.style.display = 'none';
+    grid.style.display = 'grid';
+    grid.innerHTML = recs.map((r,i) => `
+      <div class="rec-card pri-${r.priority}" style="animation-delay:${i*0.07}s">
+        <div class="rec-card-top">
+          <div class="rec-icon-wrap pri-${r.priority}">${r.icon}</div>
+          <div>
+            <div class="priority-pill">⬤ ${r.priority} priority</div>
+            <h4>${r.title}</h4>
+          </div>
+        </div>
+        <p>${r.desc}</p>
+      </div>
+    `).join('');
+  }
+}
+
+// ===== REPORT =====
+function renderReport() {
+  const stored = localStorage.getItem('it_audit_result');
+  if (stored) try { riskResult = JSON.parse(stored); } catch(e) {}
+
+  if (!riskResult) {
+    document.getElementById('report-not-started').style.display = '';
+    document.getElementById('report-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('report-not-started').style.display = 'none';
+  document.getElementById('report-content').style.display = '';
+
+  const now = new Date();
+  document.getElementById('report-date').textContent = now.toLocaleDateString('en-IN', { year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('report-risk').textContent = riskResult.level + ' Risk';
+  document.getElementById('report-score').textContent = riskResult.score + ' / 18';
+
+  const summaries = {
+    'Low': 'The supermarket\'s IT infrastructure is in good condition. Systems are generally well-configured with minimal vulnerabilities. Continued vigilance and periodic audits are recommended to maintain this standard.',
+    'Medium': 'The audit identified several areas requiring improvement. While the core systems are operational, there are notable gaps in security and data management that should be addressed promptly to prevent escalation.',
+    'High': 'The audit reveals critical vulnerabilities across multiple IT domains. Immediate intervention is required. Unaddressed issues pose significant risks to business continuity, data integrity, and customer trust.'
+  };
+  document.getElementById('report-summary').textContent = summaries[riskResult.level];
+
+  // Table
+  const rows = QUESTIONS.map(q => {
+    let resp = auditData[q.id];
+    let risk = '—';
+    if (q.type === 'yesno') {
+      risk = resp === 'no' ? '⚠️ Issue' : '✅ OK';
+      resp = resp ? resp.toUpperCase() : 'N/A';
+    } else {
+      resp = resp ? resp : 'N/A';
+      if (q.id === 'downtime' && parseInt(resp) > 10) risk = '⚠️ High';
+      else if (q.id === 'downtime' && parseInt(resp) > 5) risk = '⚡ Moderate';
+      else risk = '✅ OK';
+    }
+    return `<tr><td>${q.category}</td><td>${q.label}</td><td><strong>${resp}</strong></td><td>${risk}</td></tr>`;
+  }).join('');
+  document.getElementById('report-table-body').innerHTML = rows;
+
+  // Findings
+  const findingsEl = document.getElementById('report-findings');
+  if (riskResult.findings.length === 0) {
+    findingsEl.innerHTML = '<p style="font-size:13px;color:var(--text2)">No critical issues identified. All systems meeting baseline requirements.</p>';
+  } else {
+    findingsEl.innerHTML = riskResult.findings.map((f,i) => `
+      <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--glass-border)">
+        <span style="font-size:12px;font-weight:700;color:${f.severity==='high'?'#ff6b6b':f.severity==='medium'?'#ffb347':'#00c9a7'};width:60px;flex-shrink:0">${f.severity.toUpperCase()}</span>
+        <span style="font-size:13px;color:var(--text2)">${i+1}. ${f.label}</span>
+      </div>
+    `).join('');
+  }
+
+  // Recs in report
+  const recEl = document.getElementById('report-recs');
+  const recItems = [];
+  ['billing_computer','billing_reliable','data_digital','backup_daily','antivirus','updates'].forEach(k => {
+    if (auditData[k] === 'no' && REC_MAP[k]) recItems.push(REC_MAP[k]);
+  });
+  const dt = parseInt(auditData.downtime) || 0;
+  if (dt > 10) recItems.push({ icon:'⚡', title:'Upgrade System Hardware', priority:'high' });
+  if (recItems.length === 0) {
+    recEl.innerHTML = '<p style="font-size:13px;color:var(--text2)">No immediate recommendations. Maintain current IT practices and schedule regular audits.</p>';
+  } else {
+    recEl.innerHTML = recItems.map((r,i) => `
+      <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--glass-border)">
+        <span>${r.icon}</span>
+        <span style="font-size:13px;color:var(--text2);flex:1">${i+1}. ${r.title}</span>
+        <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;background:${r.priority==='high'?'rgba(255,107,107,0.12)':r.priority==='medium'?'rgba(255,179,71,0.12)':'rgba(0,201,167,0.12)'};color:${r.priority==='high'?'#ff6b6b':r.priority==='medium'?'#ffb347':'#00c9a7'}">${r.priority.toUpperCase()}</span>
+      </div>
+    `).join('');
+  }
+}
+
+// ===== PDF DOWNLOAD =====
+async function downloadPDF() {
+  if (!riskResult) { showToast('warning','No Data','Complete the audit first.'); return; }
+  showLoading();
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const now = new Date().toLocaleDateString('en-IN', { year:'numeric', month:'long', day:'numeric' });
+    const W = 210, m = 20;
+
+    // Header bg
+    doc.setFillColor(10, 22, 40);
+    doc.rect(0, 0, W, 45, 'F');
+    doc.setFillColor(26, 107, 255);
+    doc.rect(0, 42, W, 3, 'F');
+
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(18); doc.setFont('helvetica','bold');
+    doc.text('Supermarket IT Audit Report', m, 18);
+    doc.setFontSize(10); doc.setFont('helvetica','normal');
+    doc.setTextColor(150,180,230);
+    doc.text('Information Technology Infrastructure Assessment', m, 26);
+    doc.text(`Generated: ${now}   |   Risk Level: ${riskResult.level}   |   Score: ${riskResult.score}/18`, m, 34);
+
+    let y = 58;
+
+    // Summary
+    doc.setTextColor(26, 107, 255);
+    doc.setFontSize(11); doc.setFont('helvetica','bold');
+    doc.text('EXECUTIVE SUMMARY', m, y); y += 6;
+    doc.setDrawColor(26, 107, 255); doc.setLineWidth(0.4);
+    doc.line(m, y, W - m, y); y += 6;
+
+    doc.setTextColor(50,70,100);
+    doc.setFontSize(9); doc.setFont('helvetica','normal');
+    const summaries = {
+      'Low':'The supermarket IT infrastructure is in good condition with minimal vulnerabilities. Continue monitoring and schedule periodic audits.',
+      'Medium':'Several areas require improvement. Gaps in security and data management should be addressed promptly to prevent escalation.',
+      'High':'Critical vulnerabilities detected across multiple IT domains. Immediate action required to protect business continuity and data integrity.'
+    };
+    const sumLines = doc.splitTextToSize(summaries[riskResult.level], W - m*2);
+    doc.text(sumLines, m, y); y += sumLines.length * 5 + 8;
+
+    // Risk Score Box
+    const riskColor = riskResult.level === 'Low' ? [0,201,167] : riskResult.level === 'Medium' ? [255,179,71] : [255,107,107];
+    doc.setFillColor(...riskColor);
+    doc.roundedRect(m, y, W - m*2, 20, 4, 4, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(12); doc.setFont('helvetica','bold');
+    doc.text(`Risk Level: ${riskResult.level.toUpperCase()}   |   Total Score: ${riskResult.score} / 18`, W/2, y+13, { align: 'center' });
+    y += 28;
+
+    // Audit responses
+    doc.setTextColor(26,107,255);
+    doc.setFontSize(11); doc.setFont('helvetica','bold');
+    doc.text('AUDIT RESPONSES', m, y); y += 6;
+    doc.setDrawColor(26,107,255); doc.line(m, y, W-m, y); y += 6;
+
+    doc.setFillColor(240,245,255);
+    doc.rect(m, y, W-m*2, 7, 'F');
+    doc.setTextColor(26,107,255);
+    doc.setFontSize(8); doc.setFont('helvetica','bold');
+    doc.text('CATEGORY', m+2, y+5);
+    doc.text('QUESTION', m+42, y+5);
+    doc.text('RESPONSE', m+122, y+5);
+    doc.text('STATUS', m+145, y+5);
+    y += 10;
+
+    QUESTIONS.forEach((q, i) => {
+      if (y > 260) { doc.addPage(); y = 20; }
+      doc.setFillColor(i%2===0 ? 250 : 255, i%2===0 ? 252 : 255, 255);
+      doc.rect(m, y-4, W-m*2, 8, 'F');
+      doc.setTextColor(80,100,130);
+      doc.setFontSize(8); doc.setFont('helvetica','normal');
+      doc.text(q.category, m+2, y+1, { maxWidth: 38 });
+      doc.text(q.label, m+42, y+1, { maxWidth: 78 });
+      const resp = auditData[q.id] || 'N/A';
+      doc.text(q.type === 'yesno' ? resp.toUpperCase() : String(resp), m+122, y+1);
+      const ok = (q.type==='yesno' && resp==='yes') || (q.id==='downtime' && (parseInt(resp)||0) <= 10);
+      doc.setTextColor(...(ok ? [0,160,130] : [220,80,80]));
+      doc.text(ok ? '✓ OK' : '⚠ Issue', m+145, y+1);
+      doc.setTextColor(80,100,130);
+      y += 8;
+    });
+    y += 4;
+
+    // Findings
+    if (riskResult.findings.length > 0) {
+      if (y > 240) { doc.addPage(); y = 20; }
+      doc.setTextColor(26,107,255);
+      doc.setFontSize(11); doc.setFont('helvetica','bold');
+      doc.text('FINDINGS & ISSUES', m, y); y += 6;
+      doc.setDrawColor(26,107,255); doc.line(m, y, W-m, y); y += 6;
+
+      riskResult.findings.forEach((f,i) => {
+        if (y > 270) { doc.addPage(); y = 20; }
+        const c = f.severity === 'high' ? [255,107,107] : f.severity === 'medium' ? [255,179,71] : [0,201,167];
+        doc.setFillColor(...c);
+        doc.roundedRect(m, y, 20, 6, 2, 2, 'F');
+        doc.setTextColor(255,255,255);
+        doc.setFontSize(7); doc.setFont('helvetica','bold');
+        doc.text(f.severity.toUpperCase(), m+2, y+4.5);
+        doc.setTextColor(50,70,100);
+        doc.setFontSize(8.5); doc.setFont('helvetica','normal');
+        doc.text(`${i+1}. ${f.label}`, m+24, y+4.5);
+        y += 9;
+      });
+      y += 4;
+    }
+
+    // Recommendations
+    if (y > 230) { doc.addPage(); y = 20; }
+    doc.setTextColor(26,107,255);
+    doc.setFontSize(11); doc.setFont('helvetica','bold');
+    doc.text('RECOMMENDATIONS', m, y); y += 6;
+    doc.setDrawColor(26,107,255); doc.line(m, y, W-m, y); y += 6;
+
+    const allRecs = [];
+    ['billing_computer','billing_reliable','data_digital','backup_daily','antivirus','updates'].forEach(k => {
+      if (auditData[k] === 'no' && REC_MAP[k]) allRecs.push(REC_MAP[k]);
+    });
+    const dt2 = parseInt(auditData.downtime) || 0;
+    if (dt2 > 10) allRecs.push({ icon:'⚡', title:'Upgrade System Hardware', desc:`System downtime of ${dt2} min/day exceeds threshold. Hardware upgrade recommended.`, priority:'high' });
+
+    if (allRecs.length === 0) {
+      doc.setTextColor(0,160,130); doc.setFontSize(9);
+      doc.text('No immediate recommendations. All systems meeting baseline requirements.', m, y);
+    } else {
+      allRecs.forEach((r,i) => {
+        if (y > 265) { doc.addPage(); y = 20; }
+        const pc = r.priority === 'high' ? [255,107,107] : r.priority === 'medium' ? [255,179,71] : [0,201,167];
+        doc.setFillColor(...pc, 0.15);
+        doc.setDrawColor(...pc);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(m, y, W-m*2, 14, 3, 3, 'FD');
+        doc.setTextColor(...pc);
+        doc.setFontSize(8); doc.setFont('helvetica','bold');
+        doc.text(`[${r.priority.toUpperCase()}]`, m+3, y+5.5);
+        doc.setTextColor(20,40,80);
+        doc.setFontSize(9); doc.setFont('helvetica','bold');
+        doc.text(`${i+1}. ${r.title}`, m+22, y+5.5);
+        doc.setTextColor(80,100,130);
+        doc.setFontSize(7.5); doc.setFont('helvetica','normal');
+        if (r.desc) {
+          const dl = doc.splitTextToSize(r.desc, W-m*2-26);
+          doc.text(dl[0] || '', m+22, y+11);
+        }
+        y += 17;
+      });
+    }
+
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFillColor(240,245,255);
+      doc.rect(0, 287, W, 10, 'F');
+      doc.setTextColor(130,150,180);
+      doc.setFontSize(7);
+      doc.text('Supermarket IT Audit Dashboard — Confidential', m, 293);
+      doc.text(`Page ${i} of ${pageCount}`, W-m, 293, { align: 'right' });
+    }
+
+    doc.save(`IT_Audit_Report_${now.replace(/ /g,'_')}.pdf`);
+    showToast('success','PDF Downloaded!','Your audit report has been saved successfully.');
+  } catch(e) {
+    showToast('error','Download Failed','Could not generate PDF. Please try again.');
+    console.error(e);
+  }
+  hideLoading();
+}
+
+function printReport() {
+  window.print();
+}
+
+// ===== TOAST =====
+function showToast(type, title, msg) {
+  const icons = { success:'✅', error:'❌', warning:'⚠️', info:'ℹ️' };
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <span class="toast-icon">${icons[type]||'ℹ️'}</span>
+    <div class="toast-text">
+      <div class="toast-title">${title}</div>
+      ${msg ? `<div class="toast-msg">${msg}</div>` : ''}
+    </div>
+    <span class="toast-close" onclick="removeToast(this.parentElement)">✕</span>
+  `;
+  container.appendChild(toast);
+  setTimeout(() => removeToast(toast), 4000);
+}
+function removeToast(el) {
+  el.classList.add('removing');
+  setTimeout(() => el.remove(), 300);
+}
+
+// ===== LOADING =====
+function showLoading() { document.getElementById('loading-overlay').style.display = 'flex'; }
+function hideLoading() { document.getElementById('loading-overlay').style.display = 'none'; }
+
+// ===== INIT =====
+restoreQuestionnaire();
+updateHomeSummary();
+try { riskResult = JSON.parse(localStorage.getItem('it_audit_result') || 'null'); } catch(e) {}
+</script>
+</body>
+</html>
